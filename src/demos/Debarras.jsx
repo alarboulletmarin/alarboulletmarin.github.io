@@ -326,7 +326,7 @@ export default function DebarrasDemo({ dark, wide, lang }) {
   const crumbs = [{ id: null, label: '~' }, ...cur.path.map((id) => ({ id, label: nameOf(find(tree, [...cur.path.slice(0, cur.path.indexOf(id) + 1)]) || { name: id }, l) }))];
 
   return (
-    <div role="group" aria-label={t.plan} onKeyDown={onKey} style={{ position: 'relative', display: 'flex', flexDirection: 'column', ...(wide ? { height: 440, width: '100%' } : { flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }), boxSizing: 'border-box', padding: wide ? '8px 14px 10px' : '10px 12px', gap: wide ? 6 : 6, background: th.paper, color: th.ink, border: `1px solid ${th.rule}`, borderRadius: 10, fontFamily: "'Inter', sans-serif", textAlign: 'left' }}>
+    <div role="group" aria-label={t.plan} onKeyDown={onKey} style={{ position: 'relative', display: 'flex', flexDirection: 'column', ...(wide ? { flex: '1 1 auto', minHeight: 420, maxHeight: 640, width: '100%' } : { flex: 'none' }), boxSizing: 'border-box', padding: wide ? '8px 14px 10px' : '10px 12px', gap: wide ? 6 : 6, background: th.paper, color: th.ink, border: `1px solid ${th.rule}`, borderRadius: 10, fontFamily: "'Inter', sans-serif", textAlign: 'left' }}>
       <style>{`.dbr-t:hover,.dbr-t:focus-within{outline:2px solid ${th.accent};outline-offset:-1px;z-index:3}.dbr-b:focus-visible{outline:1px dashed ${th.ink};outline-offset:-3px}.dbr-b{-webkit-tap-highlight-color:transparent}`}</style>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flex: 'none' }}>
         <nav aria-label="path" style={{ ...mono, fontSize: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', minWidth: 0 }}>
@@ -347,7 +347,7 @@ export default function DebarrasDemo({ dark, wide, lang }) {
         </div>
       </div>
 
-      <div style={{ position: 'relative', flex: 1, minHeight: wide ? 0 : 300 }}>
+      <div style={{ position: 'relative', flex: wide ? 1 : 'none', minHeight: 0, height: wide ? undefined : 440 }}>
         <div ref={planRef} onPointerOver={over} onFocus={over} style={{ position: 'absolute', inset: 0 }}>
           <Plot tiles={tiles} th={th} ticked={ticked} l={l} t={t} onTick={onTick} onEnter={onEnter} />
         </div>

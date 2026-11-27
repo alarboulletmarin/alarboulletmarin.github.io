@@ -61,10 +61,10 @@ export default function TrcedDemo({ tr, dark = false, wide = false, lang = 'fr' 
     setRaceForm(false); setErrors({});
   }
   return (
-    <div className="trced-demo" style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, width: '100%', maxHeight: wide ? 460 : undefined, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: c.ink }}>
+    <div className="trced-demo" style={{ flex: wide ? '0 1 auto' : 'none', minHeight: 0, minWidth: 0, width: '100%', maxHeight: wide ? 620 : undefined, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: c.ink }}>
       <style>{`.trced-demo button:hover{opacity:.72}.trced-demo button:focus-visible,.trced-demo input:focus-visible,.trced-demo textarea:focus-visible{outline:2px dashed currentColor;outline-offset:-3px}.trced-demo button:disabled{opacity:.45;cursor:default}.trced-demo th,.trced-demo td{padding:0}.trced-demo input::-webkit-calendar-picker-indicator{cursor:pointer}`}</style>
       <p style={{ margin: 0, fontSize: wide ? 20 : 17, letterSpacing: '-.02em' }}>{tr.tagline}</p>
-      <div style={{ background: c.bg, border: rule, display: 'flex', flexDirection: 'column', minHeight: 0, flex: '1 1 0', colorScheme: dark ? 'dark' : 'light' }}>
+      <div style={{ background: c.bg, border: rule, display: 'flex', flexDirection: 'column', minHeight: 0, flex: wide ? '1 1 auto' : 'none', colorScheme: dark ? 'dark' : 'light' }}>
         <div role="tablist" aria-label="trced." style={{ display: 'flex', borderBottom: rule, flexShrink: 0 }}>
           {APPS.map((name, i) => <button key={name} id={`${id}-tab-${i}`} role="tab" aria-selected={app === name} aria-controls={`${id}-panel`} tabIndex={app === name ? 0 : -1} onKeyDown={(e) => {
             const next = e.key === 'ArrowRight' ? (i + 1) % 4 : e.key === 'ArrowLeft' ? (i + 3) % 4 : e.key === 'Home' ? 0 : e.key === 'End' ? 3 : -1;
@@ -72,7 +72,7 @@ export default function TrcedDemo({ tr, dark = false, wide = false, lang = 'fr' 
             e.preventDefault(); setApp(APPS[next]); document.getElementById(`${id}-tab-${next}`)?.focus();
           }} onClick={() => setApp(name)} style={{ ...button, padding: '8px 4px', flex: 1, border: 0, boxShadow: app === name ? `inset 0 -2px ${c.ink}` : 'none', color: app === name ? c.ink : c.muted }}>{name}</button>)}
         </div>
-        <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${APPS.indexOf(app)}`} style={{ overflow: 'auto', minHeight: 0, padding: wide ? '12px 16px' : 12, flex: '1 1 auto' }}>
+        <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${APPS.indexOf(app)}`} style={{ overflow: wide ? 'auto' : 'visible', minHeight: 0, padding: wide ? '12px 16px' : 12, flex: '1 1 auto' }}>
           {app === 'habit.' && <>
             <div style={{ ...meta, marginBottom: 8 }}>{t.week}</div>
             <div tabIndex={0} role="region" aria-label={t.habit} style={{ borderTop: `1px solid ${c.ink}` }}>

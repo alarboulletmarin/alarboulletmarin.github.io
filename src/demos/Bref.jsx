@@ -129,6 +129,10 @@ export default function BrefDemo({ dark, wide, lang }) {
   const root = useRef(null);
   const active = useRef(null);
   const id = trail[trail.length - 1];
+  const [panel, setPanel] = useState(true);       // the file tree, on a wide screen
+  const [view, setView] = useState('note');       // 'note' or 'graph'
+  const X = lang === 'fr' ? { files: 'Fichiers', graph: 'Graphe des liens', vault: 'coffre', folder: 'Lisbonne', graphHint: 'Cliquez une note pour l’ouvrir. Un nouveau [[lien]] tapé dans une note apparaît ici.' }
+    : { files: 'Files', graph: 'Link graph', vault: 'vault', folder: 'Lisbon', graphHint: 'Click a note to open it. A new [[link]] typed in a note shows up here.' };
 
   const seedOf = (n) => SEED[lang][n] || ['# ' + (made.find((x) => x.id === n) || {}).name, ''];
   const L = edits[id] || seedOf(id);
@@ -170,6 +174,20 @@ export default function BrefDemo({ dark, wide, lang }) {
     setTrail((tr) => (tr[tr.length - 1] === n ? tr : tr.concat(n)));
     reset();
   };
+  const show = (n) => { setView('note'); setTrail((tr) => (tr[tr.length - 1] === n ? tr : tr.concat(n))); reset(); };
+  const ids = Object.keys(NAMES).concat(made.map((x) => x.id));
+  // the graph: one node per note, one edge per [[link]], read from the text as it is typed
+  const edges = useMemo(() => {
+    const out = [];
+    for (const n of ids) {
+      const seen = new Set();
+      for (const l of edits[n] || seedOf(n)) for (const m of l.matchAll(/\[\[([^\]]+)\]\]/g)) {
+        const to = byName.get(target(m[1]).toLowerCase());
+        if (to && to !== n && !seen.has(to)) { seen.add(to); out.push([n, to]); }
+      }
+    }
+    return out;
+  }, [edits, made, byName, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const goTo = (k) => { setTrail((tr) => tr.slice(0, k + 1)); reset(); };
 
   const field = (i) => (root.current ? root.current.querySelectorAll('.bref-saisie')[i] : null) || null;
@@ -359,6 +377,27 @@ export default function BrefDemo({ dark, wide, lang }) {
   const ico = { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 };
   const ctl = { width: 10, height: 10, viewBox: '0 0 10 10', fill: 'none', stroke: 'currentColor', strokeWidth: 1.2 };
   const hit = wide ? 28 : 44;
+  const railIco = { width: 28, height: 28, display: 'grid', placeItems: 'center' };
+  const railBtn = (on) => ({ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', ...railIco, borderRadius: 6, color: on ? bc.accent : bc.faint, backgroundColor: on ? 'rgba(127,127,127,.14)' : 'transparent' });
+  const GW = 360, GH = 250;
+  const pos = Object.fromEntries(ids.map((n, k) => {
+    const a = -Math.PI / 2 + (k * 2 * Math.PI) / ids.length;
+    return [n, [GW / 2 + Math.cos(a) * 120, GH / 2 + 4 + Math.sin(a) * 78]];
+  }));
+  const graphView = (
+    <div style={{ flex: '1 1 0', minHeight: 220, display: 'flex', flexDirection: 'column', padding: '10px 16px 8px', fontFamily: "'IBM Plex Sans', sans-serif" }}>
+      <svg viewBox={`0 0 ${GW} ${GH}`} role="img" aria-label={X.graph} style={{ flex: '1 1 0', minHeight: 0, width: '100%' }}>
+        {edges.map(([a, b], k) => <line key={k} x1={pos[a][0]} y1={pos[a][1]} x2={pos[b][0]} y2={pos[b][1]} stroke={bc.faint} strokeOpacity={a === id || b === id ? 0.9 : 0.4} strokeWidth={a === id || b === id ? 1.4 : 1} />)}
+        {ids.map((n) => (
+          <g key={n} role="button" tabIndex={0} aria-label={nameOf(n)} onClick={() => show(n)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(n); } }} style={{ cursor: 'pointer', outline: 'none' }}>
+            <circle cx={pos[n][0]} cy={pos[n][1]} r={n === id ? 11 : 8} fill={n === id ? bc.accent : bc.paper} stroke={bc.accent} strokeWidth="1.5" />
+            <text x={pos[n][0]} y={pos[n][1] + (pos[n][1] < GH / 2 ? -18 : 30)} textAnchor="middle" fontSize="14" fontWeight={n === id ? 600 : 400} fill={bc.ink}>{nameOf(n)}</text>
+          </g>
+        ))}
+      </svg>
+      <p style={{ margin: 0, fontSize: 11.5, color: bc.faint }}>{X.graphHint}</p>
+    </div>
+  );
   const btn = { border: 0, background: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: 0 };
   const chip = { display: 'inline-flex', alignItems: 'center', minHeight: wide ? 22 : 44, padding: '0 8px', borderRadius: 11, border: `1px solid ${bc.edge}`, color: bc.accent, fontSize: 12, cursor: 'pointer', background: 'rgba(127,127,127,.08)' };
 
@@ -382,21 +421,31 @@ export default function BrefDemo({ dark, wide, lang }) {
   const trailShow = wide ? trail.slice(-3) : trail.slice(-1);
 
   return (
-    <div ref={root} style={{ flex: wide ? 'none' : '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: 12, background: bc.chrome, border: `1px solid ${bc.edge}`, boxShadow: '0 24px 60px rgba(0, 0, 0, 0.16)', overflow: 'hidden', color: bc.ink }}>
+    <div ref={root} style={{ flex: wide ? '1 1 auto' : 'none', minHeight: 0, maxHeight: wide ? 660 : undefined, display: 'flex', flexDirection: 'column', borderRadius: 12, background: bc.chrome, border: `1px solid ${bc.edge}`, boxShadow: '0 24px 60px rgba(0, 0, 0, 0.16)', overflow: 'hidden', color: bc.ink }}>
       <style>{`.bref-outil:hover,.bref-chip:hover,.bref-nav:hover{background-color:rgba(127,127,127,.14)}.bref-saisie::selection{background:rgba(155,72,36,.28);color:transparent}.bref-saisie:focus{outline:none}`}</style>
       <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 16, height: 32, padding: '0 14px', color: bc.faint, flex: 'none' }}>
         <svg {...ctl}><path d="M1 5h8" /></svg>
         <svg {...ctl}><rect x="1" y="1" width="8" height="8" /></svg>
         <svg {...ctl}><path d="M1 1l8 8M9 1l-8 8" /></svg>
       </div>
-      <div style={{ display: 'flex', flex: wide ? 'none' : '1 1 0', minHeight: 0 }}>
-        <div aria-hidden="true" style={{ width: 40, flex: 'none', display: wide ? 'flex' : 'none', flexDirection: 'column', alignItems: 'center', gap: 16, paddingTop: 10, color: bc.faint }}>
-          <svg {...ico}><path d="M3 2h7l3 3v9H3z" /></svg>
-          <svg {...ico}><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3l2 2" /></svg>
-          <svg {...ico}><circle cx="4" cy="12" r="1.6" /><circle cx="12" cy="4" r="1.6" /><circle cx="12" cy="12" r="1.6" /><path d="M5.4 11l5.2-5.6M5.6 12h4.8" /></svg>
-          <svg {...ico}><path d="M6 2L4.5 14M11.5 2L10 14M2.5 5.5h11M2 10.5h11" /></svg>
-          <svg {...ico}><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+      <div style={{ display: 'flex', flex: wide ? '1 1 auto' : 'none', minHeight: 0 }}>
+        <div style={{ width: 40, flex: 'none', display: wide ? 'flex' : 'none', flexDirection: 'column', alignItems: 'center', gap: 4, paddingTop: 4, color: bc.faint }}>
+          <button type="button" className="bref-outil" aria-label={X.files} title={X.files} aria-pressed={panel} onClick={() => setPanel((p) => !p)} style={railBtn(panel)}><svg {...ico}><path d="M3 2h7l3 3v9H3z" /></svg></button>
+          <span aria-hidden="true" style={railIco}><svg {...ico}><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3l2 2" /></svg></span>
+          <button type="button" className="bref-outil" aria-label={X.graph} title={X.graph} aria-pressed={view === 'graph'} onClick={() => setView((v) => (v === 'graph' ? 'note' : 'graph'))} style={railBtn(view === 'graph')}><svg {...ico}><circle cx="4" cy="12" r="1.6" /><circle cx="12" cy="4" r="1.6" /><circle cx="12" cy="12" r="1.6" /><path d="M5.4 11l5.2-5.6M5.6 12h4.8" /></svg></button>
+          <span aria-hidden="true" style={railIco}><svg {...ico}><path d="M6 2L4.5 14M11.5 2L10 14M2.5 5.5h11M2 10.5h11" /></svg></span>
+          <span aria-hidden="true" style={railIco}><svg {...ico}><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg></span>
         </div>
+        {wide && panel ? (
+          <nav aria-label={X.files} style={{ width: 172, flex: 'none', display: 'flex', flexDirection: 'column', gap: 1, padding: '6px 8px 10px 0', fontSize: 12.5, minWidth: 0 }}>
+            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: bc.faint, padding: '4px 8px 8px' }}>~/{X.vault}</div>
+            <div aria-hidden="true" style={{ padding: '3px 8px', color: bc.faint }}>▾ {X.folder}</div>
+            {ids.map((n) => (
+              <button key={n} type="button" className="bref-nav" aria-current={n === id && view === 'note' ? 'page' : undefined} onClick={() => show(n)}
+                style={{ ...btn, textAlign: 'left', padding: '4px 8px 4px 22px', borderRadius: 6, background: n === id ? 'rgba(127,127,127,.14)' : 'transparent', color: n === id ? bc.ink : 'inherit', fontWeight: n === id ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nameOf(n)}</button>
+            ))}
+          </nav>
+        ) : null}
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, margin: wide ? '0 10px 10px 0' : '0 8px 8px 8px', borderRadius: 10, background: bc.paper, display: 'flex', flexDirection: 'column' }}>
           <nav aria-label={t.trail} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, minHeight: hit, padding: '0 8px 0 4px', borderBottom: `1px solid ${bc.edge}`, fontSize: 12, color: bc.faint, minWidth: 0 }}>
             <button type="button" className="bref-nav" aria-label={t.back} disabled={trail.length < 2} onClick={() => goTo(trail.length - 2)} style={{ ...btn, width: hit, height: hit, flex: 'none', borderRadius: 6, display: 'grid', placeItems: 'center', opacity: trail.length < 2 ? 0.3 : 1, cursor: trail.length < 2 ? 'default' : 'pointer' }}>
@@ -420,7 +469,7 @@ export default function BrefDemo({ dark, wide, lang }) {
               </button>
             ) : null}
           </nav>
-          <div style={{ flex: wide ? 'none' : '1 1 0', height: wide ? 262 : 'auto', minHeight: 0, overflowY: 'auto', padding: wide ? '14px 22px 8px' : '12px 16px 8px', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, lineHeight: 1.6, cursor: 'text' }}>
+          {view === 'graph' && wide ? graphView : (<div style={{ flex: wide ? '1 1 0' : 'none', minHeight: wide ? 220 : 0, overflowY: wide ? 'auto' : 'visible', padding: wide ? '14px 22px 8px' : '12px 16px 8px', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, lineHeight: 1.6, cursor: 'text' }}>
             {rows.map(({ text, tk, bl, st, toks, i, m, raw }) => {
               const rendered = m && cur !== i;
               return (
@@ -447,7 +496,7 @@ export default function BrefDemo({ dark, wide, lang }) {
                 </div>
               );
             })}
-          </div>
+          </div>)}
           <div style={{ flex: 'none', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, minHeight: wide ? 30 : 44, padding: '2px 10px', borderTop: `1px solid ${bc.edge}`, fontSize: 12 }}>
             <span style={{ color: bc.faint }}>{t.backlinks}</span>
             {backlinks.length ? backlinks.map((b) => (

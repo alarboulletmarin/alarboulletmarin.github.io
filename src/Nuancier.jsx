@@ -182,7 +182,7 @@ const T = {
       dada: 'Ludo, among friends'
     },
     tag: {
-      zoned: '267 sessions, 10 training plans and 10 calculators, built on 6 intensity zones.',
+      zoned: '267 sessions, 10 training plans and 6 calculators, built on 6 intensity zones.',
       bref: 'Notes are styled as you type; markers stay visible but dimmed. Go ahead: write.',
       spot: 'All my projects are in here. Search — and try a few random words.',
       aplat: 'Generative wallpapers, computed in the browser and exported at your screen’s resolution.'
@@ -207,10 +207,10 @@ const T = {
 // Ce que chaque bande raconte, relevé dans les dépôts
 const BIO_SHORT = { fr: 'Ingénieur logiciel à Nice. Je fais de petites apps qui tournent chez vous. Et du triathlon.', en: 'Software engineer in Nice. I make small apps that run on your machine. And triathlon.' };
 const INFO = {
-  zoned: { text: "'Space Grotesk', sans-serif", weight: 700, track: '-0.04em',
+  zoned: { text: "'Space Grotesk', sans-serif", weight: 800, track: '-0.04em',
     short: { fr: "s'entraîner par zones", en: 'training by zones' },
     pitch: { fr: "S'entraîner en endurance, par zones. Une séance tirée au hasard, un plan jusqu'au jour J.", en: 'Endurance training, by zones. A session drawn at random, a plan all the way to race day.' },
-    facts: { fr: ['267 séances', '10 plans', '10 calculateurs', '6 zones', 'PWA · React · TypeScript'], en: ['267 sessions', '10 plans', '10 calculators', '6 zones', 'PWA · React · TypeScript'] },
+    facts: { fr: ['267 séances', '10 plans', '6 calculateurs', '6 zones', 'PWA · React · TypeScript'], en: ['267 sessions', '10 plans', '6 calculators', '6 zones', 'PWA · React · TypeScript'] },
     features: { fr: [['Tirage', 'une séance au hasard, filtrée par zone, durée et niveau'], ['Plans', 'semaines générées jusqu’à la course'], ['Calculateurs', 'VMA, allures, tapis, équivalences']],
       en: [['Draw', 'a random session, filtered by zone, length and level'], ['Plans', 'weeks generated up to race day'], ['Calculators', 'VO2max, paces, treadmill, equivalences']] },
     links: [['le site', 'website', 'https://zoned.run'], ['le code', 'source', 'https://github.com/alarboulletmarin/zoned']] },
@@ -312,7 +312,7 @@ export default class Nuancier extends Component {
     const sysLang = nav.toLowerCase().startsWith('fr') ? 'fr' : 'en';
     const mm = (q) => (window.matchMedia ? window.matchMedia(q) : null);
     this.mq = mm('(prefers-color-scheme: dark)');
-    this.mw = mm('(min-width: 960px)');
+    this.mw = mm('(min-width: 1200px)');
     this.mt = mm('(hover: none)');
     this.sync = () => this.setState({
       sysDark: !!(this.mq && this.mq.matches),
@@ -476,7 +476,7 @@ export default class Nuancier extends Component {
 
     // --- spot
     const sc = Object.assign(dark ? { card: '#242424', ink: '#FFFFFF', rule: 'rgba(255, 255, 255, 0.1)', pill: 'rgba(255, 255, 255, 0.12)' }
-                    : { card: '#FAFAFA', ink: '#1E1E1E', rule: 'rgba(0, 0, 0, 0.08)', pill: 'rgba(0, 0, 0, 0.07)' }, { listH: s.wide ? '300px' : 'auto', listFlex: s.wide ? 'none' : '1 1 0', flex: s.wide ? 'none' : '1 1 0' });
+                    : { card: '#FAFAFA', ink: '#1E1E1E', rule: 'rgba(0, 0, 0, 0.08)', pill: 'rgba(0, 0, 0, 0.07)' }, { listH: 'auto', listFlex: s.wide ? '1 1 0' : 'none', flex: s.wide ? '1 1 auto; max-height: 600px' : 'none' });
     const found = this.spotResults(lang, t);
     const sel = Math.min(s.sel, Math.max(0, found.length - 1));
     const hhmm = new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(s.now);
@@ -517,7 +517,7 @@ export default class Nuancier extends Component {
       zc, zs, zd, zr, sc, results, noResult: results.length === 0, query: s.query, locked: s.locked,
       aplatShots, ac,
       zTab: s.zTab,
-      zTabs: [['draw', lang === 'fr' ? 'Tirage' : 'Draw'], ['calc', lang === 'fr' ? 'Allures' : 'Paces']].map(([k, label]) => ({
+      zTabs: [['draw', lang === 'fr' ? 'Tirage' : 'Draw'], ['calc', 'Zones']].map(([k, label]) => ({
         label, on: s.zTab === k ? 'true' : 'false', bg: s.zTab === k ? zc.ink : 'transparent', fg: s.zTab === k ? zc.card : 'inherit',
         pick: () => this.setState({ zTab: k }) })),
       drawSession: () => this.draw(),
@@ -583,6 +583,7 @@ export default class Nuancier extends Component {
   openBand(i) {
     clearTimeout(this.hoverT);
     this.setState({ band: i });
+    if (!this.state.wide) window.scrollTo(0, 0);
     // the band's button goes away once it opens: a keyboard user lands on its first control
     if (this.kbd) requestAnimationFrame(() => {
       const c = document.querySelectorAll('section.bande')[i]?.querySelector('.bande-contenu');
@@ -607,10 +608,12 @@ export default class Nuancier extends Component {
       let flex = '1 1 0', disp = 'flex';
       if (any) {
         if (W) flex = on ? '1 1 0' : '0 0 56px';
-        else { flex = on ? '1 1 0' : '0 0 0'; disp = on ? 'flex' : 'none'; }
+        else { flex = on ? '1 0 auto' : '0 0 0'; disp = on ? 'flex' : 'none'; }
       }
       return {
-        n: '0' + (i + 1), name, short: I.short[lang], label: name + ' — ' + I.short[lang],
+        n: '0' + (i + 1), name, dot: key === 'zoned' ? PROJ.zoned[mode].accent : null,
+        solid: P ? (P.wash ? '#2A2A52' : c.bg) : (dark ? '#1E1E1C' : '#E9E8E3'),
+        secOv: !W && on ? 'visible' : 'hidden', short: I.short[lang], label: name + ' — ' + I.short[lang],
         idxOp: !any || on ? 1 : 0.4,
         bg: P ? (P.wash ? 'linear-gradient(160deg, #2a2a52 0%, #4b3870 60%, #8f5a86 100%)' : c.bg) : (dark ? '#1E1E1C' : '#E9E8E3'),
         ink: P ? c.ink : base.ink,
@@ -636,22 +639,27 @@ export default class Nuancier extends Component {
           this.hoverT = setTimeout(() => this.setState({ band: i }), any ? 140 : 60);
         },
         open: () => this.openBand(i),
-        close: () => this.setState({ band: -1 })
+        close: () => { this.setState({ band: -1 }); window.scrollTo(0, 0); }
       };
     });
     return Object.assign(v, {
       bands, base, dark, wide: W, narrow: !W, narrowFoot: !W && !any,
       bio: W ? t.bio : BIO_SHORT[lang],
       bioMax: W ? '34ch' : 'none',
-      dir: W ? 'row' : 'column', minH: W ? '640px' : '0',
+      dir: W ? 'row' : 'column', minH: W ? '640px' : (any ? '100dvh' : '0'),
+      // phone with a band open: the page scrolls, each demo keeps its natural height
+      mainH: !W && any ? 'auto' : '100dvh', mainOv: !W && any ? 'visible' : 'hidden', grow: !W && any ? '1 0 auto' : '1 1 0',
+      demoBox: W ? 'flex: 1 0 auto; justify-content: center' : 'flex: none; justify-content: flex-start',
+      // a short desktop window: the band scrolls rather than squeezing its demo
+      cOv: W ? 'auto' : 'visible',
       headDisp: !W && any ? 'none' : 'flex',
       asideFlex: W ? '0 0 clamp(300px, 25vw, 360px)' : 'none', asidePad: W ? '56px 36px 36px' : '22px 20px 14px',
-      cPad: W ? '48px 36px 28px 40px' : '8px 20px max(16px, env(safe-area-inset-bottom))',
-      cW: W ? 'calc(100vw - clamp(300px, 25vw, 360px) - ' + (list.length - 1) * 56 + 'px)' : 'auto',
+      cPad: W ? '36px 36px 28px 40px' : '8px 20px max(16px, env(safe-area-inset-bottom))',
+      cW: W ? 'calc(100vw - clamp(300px, 25vw, 360px) - ' + (list.length - 1) * 56 + 'px)' : 'min(100%, 760px); align-self: center',
       cGap: W ? '18px' : '12px', pitchSize: W ? '22px' : '17px',
-      factsDisp: W ? 'flex' : 'none', featDisp: W ? 'grid' : 'none',
-      featCols: W ? 'repeat(3, minmax(0, 1fr))' : 'minmax(0, 1fr)', featGap: W ? '20px' : '4px', featMinW: W ? '320px' : '0',
-      featSize: W ? '13px' : '12px', featDir: W ? 'column' : 'row',
+      factsDisp: 'flex', featDisp: 'grid',
+      featCols: W ? 'repeat(3, minmax(0, 1fr))' : 'minmax(0, 1fr)', featGap: W ? '20px' : '10px', featMinW: W ? '320px' : '0',
+      featSize: W ? '13px' : '13px', featDir: 'column',
       social: [['github', 'https://github.com/alarboulletmarin', 'branch'], ['X (@andddrealm)', 'https://x.com/andddrealm', 'person']]
         .map(([label, href, i]) => Object.assign({ label, href }, ICON[i])),
       langs: v.langs.map((o) => Object.assign({}, o, { ring: o.on === 'true' ? 'currentColor' : 'transparent', op2: o.on === 'true' ? 1 : 0.6, aria: o.label === 'fr' ? 'Français' : 'English' })),
@@ -684,7 +692,7 @@ export default class Nuancier extends Component {
   render() {
     const v = this.renderVals();
     return (
-<main lang={v.lang} style={css(`display: flex; flex-direction: ${v.dir}; height: 100vh; height: 100dvh; min-height: ${v.minH}; overflow: hidden; background: ${v.base.bg}; color: ${v.base.ink}; font-family: 'Iosevka', ui-monospace, monospace; font-size: 15px; line-height: 1.7`)}>
+<main lang={v.lang} style={css(`display: flex; flex-direction: ${v.dir}; height: ${v.mainH}; min-height: ${v.minH}; overflow: ${v.mainOv}; background: ${v.base.bg}; color: ${v.base.ink}; font-family: 'Iosevka', ui-monospace, monospace; font-size: 15px; line-height: 1.7`)}>
 
 <header style={css(`display: ${v.headDisp}; flex: ${v.asideFlex}; box-sizing: border-box; padding: ${v.asidePad}; flex-direction: column; justify-content: space-between; gap: 18px; min-width: 0`)}>
 <div style={css(`display: flex; flex-direction: column; gap: 14px`)}>
@@ -694,7 +702,7 @@ export default class Nuancier extends Component {
 {v.wide ? (<>
 <ol onMouseLeave={v.leave} style={css(`list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column`)}>
 {(v.bands).map((bd, bd_i) => (<Fragment key={bd_i}>
-<li className="index-ligne" onMouseEnter={bd.enter} style={css(`opacity: ${bd.idxOp}`)}><span><span style={css(`font-weight: 700`)}>{bd.name}</span><span style={css(`opacity: 0.7`)}> — {bd.short}</span></span></li>
+<li className="index-ligne" onMouseEnter={bd.enter} style={css(`opacity: ${bd.idxOp}`)}><span><span style={css(`font-weight: 700`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</span><span style={css(`opacity: 0.7`)}> — {bd.short}</span></span></li>
 </Fragment>))}
 </ol>
 <div style={css(`display: flex; flex-direction: column; gap: 2px`)}>
@@ -704,11 +712,11 @@ export default class Nuancier extends Component {
 </>) : null}
 </header>
 
-<nav aria-label="apps" onMouseLeave={v.leaveNav} onFocus={v.navFocus} onBlur={v.navBlur} onKeyDown={v.navKey} style={css(`flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: ${v.dir}`)}>
+<nav aria-label="apps" onMouseLeave={v.leaveNav} onFocus={v.navFocus} onBlur={v.navBlur} onKeyDown={v.navKey} style={css(`flex: ${v.grow}; min-width: 0; min-height: 0; display: flex; flex-direction: ${v.dir}`)}>
 {(v.bands).map((bd, bd_i) => (<Fragment key={bd_i}>
-<section className="bande" onMouseEnter={bd.enter} aria-label={bd.label} style={css(`position: relative; flex: ${bd.flex}; display: ${bd.disp}; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: ${bd.bg}; color: ${bd.ink}`)}>
+<section className="bande" onMouseEnter={bd.enter} aria-label={bd.label} style={css(`position: relative; flex: ${bd.flex}; display: ${bd.disp}; flex-direction: column; min-width: 0; min-height: 0; overflow: ${bd.secOv}; background: ${bd.bg}; color: ${bd.ink}`)}>
 
-<span className="bande-nom" aria-hidden="true" style={css(`position: absolute; left: ${bd.nameLeft}; bottom: ${bd.nameBottom}; top: ${bd.nameTop}; transform: scale(${bd.nameScale}); transform-origin: left bottom; font-family: ${bd.font}; font-weight: ${bd.weight}; letter-spacing: ${bd.track}; text-transform: ${bd.tt}; font-size: ${bd.nameSize}; opacity: ${bd.nameOp}; line-height: 0.9; white-space: nowrap`)}><span style={css(`display: block; writing-mode: ${bd.wm}; transform: ${bd.nameRot}`)}>{bd.name}</span></span>
+<span className="bande-nom" aria-hidden="true" style={css(`position: absolute; left: ${bd.nameLeft}; bottom: ${bd.nameBottom}; top: ${bd.nameTop}; transform: scale(${bd.nameScale}); transform-origin: left bottom; font-family: ${bd.font}; font-weight: ${bd.weight}; letter-spacing: ${bd.track}; text-transform: ${bd.tt}; font-size: ${bd.nameSize}; opacity: ${bd.nameOp}; line-height: 0.9; white-space: nowrap`)}><span style={css(`display: block; writing-mode: ${bd.wm}; transform: ${bd.nameRot}`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</span></span>
 
 {bd.closed ? (<>
 <button type="button" onClick={bd.open} aria-expanded="false" aria-label={bd.label} style={css(`position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; background: transparent; cursor: pointer`)}></button>
@@ -716,18 +724,19 @@ export default class Nuancier extends Component {
 
 {bd.isOpen ? (<>
 {v.narrow ? (<>
-<div style={css(`flex: none; position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: max(6px, env(safe-area-inset-top)) 20px 0; font-family: 'Iosevka', monospace; font-size: 14px`)}>
+<div style={css(`flex: none; position: sticky; top: 0; z-index: 3; background: ${bd.solid}; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: max(6px, env(safe-area-inset-top)) 20px 0; font-family: 'Iosevka', monospace; font-size: 14px`)}>
 <button type="button" onClick={bd.close} style={css(`min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer`)}>← {v.t.back}</button>
-<span style={css(`font-family: ${bd.font}; font-weight: ${bd.weight}; text-transform: ${bd.tt}; font-size: 22px`)}>{bd.name}</span>
+<h2 style={css(`margin: 0; font-family: ${bd.font}; font-weight: ${bd.weight}; letter-spacing: ${bd.track}; text-transform: ${bd.tt}; font-size: 24px; line-height: 1`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</h2>
 </div>
 </>) : null}
-<div className="bande-contenu" style={css(`position: relative; z-index: 2; flex: 1; min-height: 0; width: ${v.cW}; flex-shrink: 0; contain: layout style; box-sizing: border-box; padding: ${v.cPad}; display: flex; flex-direction: column; gap: ${v.cGap}`)}>
+<div className="bande-contenu" style={css(`position: relative; z-index: 2; flex: ${v.grow}; min-height: 0; overflow-y: ${v.cOv}; width: ${v.cW}; flex-shrink: 0; contain: layout style; box-sizing: border-box; padding: ${v.cPad}; display: flex; flex-direction: column; gap: ${v.cGap}`)}>
+{v.wide ? <h2 style={css(`margin: 0 0 -4px; font-family: ${bd.font}; font-weight: ${bd.weight}; letter-spacing: ${bd.track}; text-transform: ${bd.tt}; font-size: clamp(34px, 3.2vw, 48px); line-height: 1`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</h2> : null}
 {bd.isApp ? (<>
 <p style={css(`margin: 0; font-family: ${bd.text}; font-size: ${v.pitchSize}; line-height: 1.35; max-width: 36ch`)}>{bd.pitch}</p>
 <ul style={css(`list-style: none; margin: 0; padding: 0; display: ${v.factsDisp}; flex-wrap: wrap; gap: 6px; font-family: 'Iosevka', monospace; font-size: 12px`)}>
 {(bd.facts).map((f, f_i) => (<Fragment key={f_i}><li style={css(`padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; opacity: 0.8`)}>{f.t}</li></Fragment>))}
 </ul>
-<div style={css(`flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 16px`)}>
+<div style={css(`${v.demoBox}; display: flex; flex-direction: column; gap: 16px`)}>
 {bd.isZoned ? (<><div role="tablist" aria-label="Zoned" style={css(`display: flex; gap: 4px; font-family: 'Space Grotesk', sans-serif; font-size: 14px`)}>{(v.zTabs).map((y, y_i) => (<Fragment key={y_i}><button type="button" role="tab" aria-selected={y.on} onClick={y.pick} style={css(`min-height: 40px; padding: 0 16px; border: 1px solid ${v.zc.ink}; border-radius: 999px; background: ${y.bg}; color: ${y.fg}; font: inherit; cursor: pointer`)}>{y.label}</button></Fragment>))}</div>
 {v.zTab === 'calc' ? <ZonedCalc dark={v.dark} wide={v.wide} lang={v.lang} /> : (<><div style={css(`display: flex; flex-direction: column; gap: 20px; padding: 24px; background: ${v.zc.card}; border: 1px solid ${v.zc.ink}; border-radius: 26px; color: ${v.zc.ink}`)}>
 <div style={css(`display: flex; align-items: center; gap: 16px; flex-wrap: wrap`)}>

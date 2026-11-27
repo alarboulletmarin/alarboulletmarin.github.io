@@ -159,7 +159,7 @@ export default function AplatDemo({ shots, frame, hint, dark, wide, lang }) {
     return <div style={{ display: 'flex', gap: 28, alignItems: 'center', marginTop: 4, minWidth: 0 }}>{generator}{marquee}</div>;
   }
   return (
-    <div style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 6 }}>
+    <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 6, minWidth: 0 }}>
       {generator}{marquee}
     </div>
   );
