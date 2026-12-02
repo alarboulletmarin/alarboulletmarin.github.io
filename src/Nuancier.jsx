@@ -138,7 +138,7 @@ const T = {
     bio: "Ingénieur logiciel à Nice, côté IA appliquée. À côté, je fais de petites apps qui tournent chez vous : pas de compte, pas de pistage, hors ligne. Et je fais du triathlon.",
     apps: 'apps', more: "et d'autres sur github", langLabel: 'Langue', themeLabel: 'Thème', previewLabel: 'Aperçu', back: 'retour', othersPitch: 'D’autres projets, plus petits ou plus spécialisés — tous publics, tous sur GitHub.',
     clockPre: 'il est ', clockPost: ' à nice', open: 'ouvrir', offline: 'hors ligne',
-    hintMouse: '← survole une app', hintTouch: '← touche une app',
+    hintMouse: '← clique une app', hintTouch: '← touche une app',
     themes: { system: 'auto', light: 'clair', dark: 'sombre' },
     p: {
       zoned: "s'entraîner en endurance, par zones",
@@ -172,7 +172,7 @@ const T = {
     bio: 'Software engineer in Nice, working on applied AI. On the side, I make small apps that run on your machine: no account, no tracking, offline. And I do triathlon.',
     apps: 'apps', more: 'more on github', langLabel: 'Language', themeLabel: 'Theme', previewLabel: 'Preview', back: 'back', othersPitch: 'Other projects, smaller or more niche — all public, all on GitHub.',
     clockPre: '', clockPost: ' in nice', open: 'open', offline: 'offline',
-    hintMouse: '← hover an app', hintTouch: '← tap an app',
+    hintMouse: '← click an app', hintTouch: '← tap an app',
     themes: { system: 'auto', light: 'light', dark: 'dark' },
     p: {
       zoned: 'endurance training, by zones',
@@ -581,7 +581,6 @@ export default class Nuancier extends Component {
 
   // ---------- le nuancier : une bande par app, celle qu'on choisit s'ouvre
   openBand(i) {
-    clearTimeout(this.hoverT);
     this.setState({ band: i });
     if (!this.state.wide) window.scrollTo(0, 0);
     // the band's button goes away once it opens: a keyboard user lands on its first control
@@ -632,13 +631,8 @@ export default class Nuancier extends Component {
         facts: I.facts ? I.facts[lang].map((x) => ({ t: x })) : [],
         features: I.features ? I.features[lang].map(([title, body]) => ({ title, body })) : [],
         links: I.links ? I.links.map(([fr, en, href, ic]) => Object.assign({ label: name + ' — ' + L(fr, en), href }, ICON[ic || (/github\.com/.test(href) ? 'code' : 'globe')])) : [],
-        // survol : une courte intention avant d'ouvrir, pour traverser les bandes sans les déclencher
-        enter: () => {
-          if (s.touch || !W || s.band === i) return;
-          clearTimeout(this.hoverT);
-          this.hoverT = setTimeout(() => this.setState({ band: i }), any ? 140 : 60);
-        },
         open: () => this.openBand(i),
+        toggle: () => (on ? this.setState({ band: -1 }) : this.openBand(i)),
         close: () => { this.setState({ band: -1 }); window.scrollTo(0, 0); }
       };
     });
@@ -667,19 +661,6 @@ export default class Nuancier extends Component {
       tr: { tagline: TRCED[lang].tagline, rule: dark ? 'rgba(236, 235, 230, 0.18)' : 'rgba(23, 24, 26, 0.16)',
         apps: TRCED[lang].apps.map(([name, desc, status]) => ({ name, desc, status })),
         principles: TRCED[lang].principles.map((text, k) => ({ n: '0' + (k + 1), text })) },
-      leave: () => { if (!s.touch) { clearTimeout(this.hoverT); } },
-      leaveNav: (e) => {
-        clearTimeout(this.hoverT);
-        const kbdInside = this.kbd && e.currentTarget.contains(document.activeElement);
-        if (!s.touch && W && !kbdInside) this.setState({ band: -1 });
-      },
-      navFocus: () => {},
-      // focus left the bands (Tab out, or a click elsewhere) while the pointer is not on them: close
-      navBlur: (e) => {
-        const nav = e.currentTarget;
-        if (s.touch || !W || nav.contains(e.relatedTarget) || nav.matches(':hover')) return;
-        this.setState({ band: -1 });
-      },
       navKey: (e) => {
         if (e.key !== 'Escape' || !W || s.band === -1 || (e.target.matches('input') && e.target.value)) return;
         const i = s.band;
@@ -700,9 +681,9 @@ export default class Nuancier extends Component {
 <p style={css(`margin: 0; max-width: ${v.bioMax}`)}>{v.bio}</p>
 </div>
 {v.wide ? (<>
-<ol onMouseLeave={v.leave} style={css(`list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column`)}>
+<ol style={css(`list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column`)}>
 {(v.bands).map((bd, bd_i) => (<Fragment key={bd_i}>
-<li className="index-ligne" onMouseEnter={bd.enter} style={css(`opacity: ${bd.idxOp}`)}><span><span style={css(`font-weight: 700`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</span><span style={css(`opacity: 0.7`)}> — {bd.short}</span></span></li>
+<li className="index-ligne" style={css(`opacity: ${bd.idxOp}`)}><button type="button" onClick={bd.toggle} aria-expanded={bd.isOpen} style={css(`padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer`)}><span style={css(`font-weight: 700`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</span><span style={css(`opacity: 0.7`)}> — {bd.short}</span></button></li>
 </Fragment>))}
 </ol>
 <div style={css(`display: flex; flex-direction: column; gap: 2px`)}>
@@ -712,9 +693,9 @@ export default class Nuancier extends Component {
 </>) : null}
 </header>
 
-<nav aria-label="apps" onMouseLeave={v.leaveNav} onFocus={v.navFocus} onBlur={v.navBlur} onKeyDown={v.navKey} style={css(`flex: ${v.grow}; min-width: 0; min-height: 0; display: flex; flex-direction: ${v.dir}`)}>
+<nav aria-label="apps" onKeyDown={v.navKey} style={css(`flex: ${v.grow}; min-width: 0; min-height: 0; display: flex; flex-direction: ${v.dir}`)}>
 {(v.bands).map((bd, bd_i) => (<Fragment key={bd_i}>
-<section className="bande" onMouseEnter={bd.enter} aria-label={bd.label} style={css(`position: relative; flex: ${bd.flex}; display: ${bd.disp}; flex-direction: column; min-width: 0; min-height: 0; overflow: ${bd.secOv}; background: ${bd.bg}; color: ${bd.ink}`)}>
+<section className="bande" aria-label={bd.label} style={css(`position: relative; flex: ${bd.flex}; display: ${bd.disp}; flex-direction: column; min-width: 0; min-height: 0; overflow: ${bd.secOv}; background: ${bd.bg}; color: ${bd.ink}`)}>
 
 <span className="bande-nom" aria-hidden="true" style={css(`position: absolute; left: ${bd.nameLeft}; bottom: ${bd.nameBottom}; top: ${bd.nameTop}; transform: scale(${bd.nameScale}); transform-origin: left bottom; font-family: ${bd.font}; font-weight: ${bd.weight}; letter-spacing: ${bd.track}; text-transform: ${bd.tt}; font-size: ${bd.nameSize}; opacity: ${bd.nameOp}; line-height: 0.9; white-space: nowrap`)}><span style={css(`display: block; writing-mode: ${bd.wm}; transform: ${bd.nameRot}`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</span></span>
 
@@ -730,7 +711,10 @@ export default class Nuancier extends Component {
 </div>
 </>) : null}
 <div className="bande-contenu" style={css(`position: relative; z-index: 2; flex: ${v.grow}; min-height: 0; overflow-y: ${v.cOv}; width: ${v.cW}; flex-shrink: 0; contain: layout style; box-sizing: border-box; padding: ${v.cPad}; display: flex; flex-direction: column; gap: ${v.cGap}`)}>
-{v.wide ? <h2 style={css(`margin: 0 0 -4px; font-family: ${bd.font}; font-weight: ${bd.weight}; letter-spacing: ${bd.track}; text-transform: ${bd.tt}; font-size: clamp(34px, 3.2vw, 48px); line-height: 1`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</h2> : null}
+{v.wide ? (<div style={css(`display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 -4px`)}>
+<h2 style={css(`margin: 0; font-family: ${bd.font}; font-weight: ${bd.weight}; letter-spacing: ${bd.track}; text-transform: ${bd.tt}; font-size: clamp(34px, 3.2vw, 48px); line-height: 1`)}>{bd.name}{bd.dot ? <span style={css(`color: ${bd.dot}`)}>.</span> : null}</h2>
+<button type="button" onClick={bd.close} style={css(`flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-family: 'Iosevka', monospace; font-size: 14px; cursor: pointer`)}>← {v.t.back}</button>
+</div>) : null}
 {bd.isApp ? (<>
 <p style={css(`margin: 0; font-family: ${bd.text}; font-size: ${v.pitchSize}; line-height: 1.35; max-width: 36ch`)}>{bd.pitch}</p>
 <ul style={css(`list-style: none; margin: 0; padding: 0; display: ${v.factsDisp}; flex-wrap: wrap; gap: 6px; font-family: 'Iosevka', monospace; font-size: 12px`)}>
